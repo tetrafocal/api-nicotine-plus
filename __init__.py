@@ -30,7 +30,7 @@ class Plugin(BasePlugin):
         TransferStatus.TRANSFERRING,
     }
 
-    PLUGIN_VERSION = "1.2"
+    PLUGIN_VERSION = "1.4"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -272,6 +272,12 @@ class Plugin(BasePlugin):
                 if route == "/downloads/enqueue":
                     return plugin._call_main_thread(
                         plugin._enqueue_download_api,
+                        payload,
+                    )
+
+                if route == "/downloads/enqueue_folder":
+                    return plugin._call_main_thread(
+                        plugin._enqueue_download_folder_api,
                         payload,
                     )
 
@@ -601,6 +607,10 @@ class Plugin(BasePlugin):
         file_attributes = self._normalize_file_attributes(file_attributes)
         previous_count = len(self.core.downloads.transfers)
 
+        if not folder_path:
+            target_path = virtual_path.rpartition("\\")[0]
+            folder_path = self.core.downloads.get_folder_destination(username, target_path)
+
         self.core.downloads.enqueue_download(
             username=username,
             virtual_path=virtual_path,
@@ -689,6 +699,37 @@ class Plugin(BasePlugin):
         result["token"] = token
         result["index"] = result_index
         return result
+
+    def _enqueue_download_folder(self, username, folder_path):
+        username = str(username or "").strip()
+        folder_path = str(folder_path or "").strip()
+
+        if not username:
+            raise ValueError("username is required")
+
+        if not folder_path:
+            raise ValueError("folder_path is required")
+
+        self.core.downloads.enqueue_folder(
+            username=username,
+            folder_path=folder_path
+        )
+
+        return {
+            "ok": True,
+            "username": username,
+            "folder_path": folder_path,
+        }
+
+
+    def _enqueue_download_folder_api(self, payload):
+        username = payload.get("username")
+        folder_path = payload.get("folder_path")
+
+        return self._enqueue_download_folder(
+            username=username,
+            folder_path=folder_path
+        )
 
     def _get_status(self):
         login_status = self.core.users.login_status
