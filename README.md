@@ -20,6 +20,7 @@ Nicotine+ plugin that exposes a local REST API.
 - `GET /uploads/users`
 - `GET /downloads/users`
 - `POST /downloads/enqueue`
+- `POST /downloads/enqueue_folder`
 - `POST /search/download`
 
 ## Complete API Documentation
